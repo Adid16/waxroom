@@ -76,17 +76,47 @@ Route::middleware('guest')->group(function () {
     });
 });
 
+
+
+
 // ============================================
 // Auth ROUTES (sudah login)
 // ============================================
 
-
 Route::middleware(['auth'])->group(function(){
 
-    //dashboard
-    Route::get('/dashboard',[DashboardController::class,'dashboard'])->name('dashboard');
+    // Rute pembagi dashboard berdasarkan role
+    Route::get('/dashboard', function () {
+        $role = Auth::user()->role;
 
-    //machining process
+        if ($role === 'Admin Waxroom') {
+            return redirect()->route('admin.dashboard');
+        } elseif ($role === 'Supervisor Waxroom') {
+            return redirect()->route('supervisor.dashboard');
+        } elseif ($role === 'Operator Waxroom') {
+            return redirect()->route('operator.dashboard');
+        }
+
+        return abort(403, 'Role tidak dikenali');
+    })->name('dashboard');
+
+    // Rute halaman dashboard masing-masing role
+    Route::get('/admin/dashboard', function () {
+        if (Auth::user()->role !== 'Admin Waxroom') abort(403);
+        return view('admin.dashboard'); // Ganti dengan view mazer admin
+    })->name('admin.dashboard');
+
+    Route::get('/supervisor/dashboard', function () {
+        if (Auth::user()->role !== 'Supervisor Waxroom') abort(403);
+        return view('supervisor.dashboard'); // Ganti dengan view mazer supervisor
+    })->name('supervisor.dashboard');
+
+    Route::get('/operator/dashboard', function () {
+        if (Auth::user()->role !== 'Operator Waxroom') abort(403);
+        return view('operator.dashboard'); // Ganti dengan view mazer operator
+    })->name('operator.dashboard');
+
+    //machining process (tetap biarkan kode ini)
     Route::prefix('machining')->name('machining.')->group(function(){
 
         //monitoring
@@ -96,11 +126,33 @@ Route::middleware(['auth'])->group(function(){
                 return view('machining.monitoring.index');
             })->name('index');
 
-
-
         });
 
     });
+
+  Route::prefix('admin')->group(function () {
+    Route::get('/data-user', function () { return view('admin.data-user'); });
+    Route::get('/data-mesin', function () { return view('admin.data-mesin'); });
+    Route::get('/data-produk', function () { return view('admin.data-produk'); });
+    Route::get('/monitor-injection', function () { return view('admin.monitor-injection'); });
+    Route::get('/laporan-produksi', function () { return view('admin.laporan-produksi'); });
+});
+
+Route::prefix('operator')->group(function () {
+    Route::get('/input-hasil', function () { return view('operator.input-hasil'); });
+    Route::get('/update-status', function () { return view('operator.update-status'); });
+    Route::get('/proses-kerja', function () { return view('operator.proses-kerja'); });
+    Route::get('/laporan-kendala', function () { return view('operator.laporan-kendala'); });
+});
+
+Route::prefix('supervisor')->group(function () {
+    Route::get('/monitor-produksi', function () { return view('supervisor.monitor-produksi'); });
+    Route::get('/laporan-produksi', function () { return view('supervisor.laporan-produksi'); });
+    Route::get('/approval-laporan', function () { return view('supervisor.approval-laporan'); });
+    Route::get('/standar-perusahaan', function () { return view('supervisor.standar-perusahaan'); });
+});
+
+    
 
 });
 
